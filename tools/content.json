@@ -46,7 +46,7 @@
         {
             "id": "3703948448",
             "name": "'79 Chevrolet Camaro",
-            "timeUpdated": 1792694998
+            "timeUpdated": 1795721318
         },
         {
             "id": "3684254299",
@@ -246,7 +246,7 @@
         {
             "id": "3171167894",
             "name": "that DAMN Library",
-            "timeUpdated": 1795546793
+            "timeUpdated": 1796151968
         },
         {
             "id": "3161951724",
@@ -316,7 +316,7 @@
         {
             "id": "2991201484",
             "name": "'69 Chevrolet Camaro",
-            "timeUpdated": 1774034333
+            "timeUpdated": 1796325835
         },
         {
             "id": "2971246021",
@@ -431,12 +431,12 @@
         {
             "id": "3402491515",
             "name": "Tsar's Common Library B42",
-            "timeUpdated": 1791798792
+            "timeUpdated": 1796271817
         },
         {
             "id": "3577903007",
             "name": "Vanilla Foods Expanded",
-            "timeUpdated": 1793096340
+            "timeUpdated": 1795604668
         },
         {
             "id": "3661336777",
@@ -451,12 +451,12 @@
         {
             "id": "3722064198",
             "name": "[42.21MP] Gunworks Framework",
-            "timeUpdated": 1795532135
+            "timeUpdated": 1796125289
         },
         {
             "id": "3722134990",
-            "name": "[42.21MP] GoM - Gunz of Marz",
-            "timeUpdated": 1795532152
+            "name": "[42.22.2MP] GoM - Gunz of Marz",
+            "timeUpdated": 1796125303
         },
         {
             "id": "3401134276",
@@ -516,12 +516,12 @@
         {
             "id": "3402812859",
             "name": "Autotsar Bus B42",
-            "timeUpdated": 1773103111
+            "timeUpdated": 1796271829
         },
         {
             "id": "3646414716",
             "name": "Aquatsar Yacht Club B42",
-            "timeUpdated": 1793323675
+            "timeUpdated": 1796265312
         },
         {
             "id": "3749026793",
@@ -686,7 +686,7 @@
         {
             "id": "3378285185",
             "name": "Starlit Library",
-            "timeUpdated": 1787179139
+            "timeUpdated": 1796167965
         },
         {
             "id": "3396446795",
@@ -736,7 +736,7 @@
         {
             "id": "3718883428",
             "name": "RC's Structures Framework [B42.17+ MP]",
-            "timeUpdated": 1794409270
+            "timeUpdated": 1795833000
         },
         {
             "id": "3812970899",
@@ -862,6 +862,16 @@
             "id": "3810261246",
             "name": "Training Target - Shooting Range & Training Dummy",
             "timeUpdated": 1794603067
+        },
+        {
+            "id": "3774898489",
+            "name": "TTRP Hairstyles",
+            "timeUpdated": 1787773915
+        },
+        {
+            "id": "3822813865",
+            "name": "Knox Packs: Upgradable Backpacks",
+            "timeUpdated": 1796215015
         }
     ],
     "newsUrl": "https://files.project97.life/news.json",

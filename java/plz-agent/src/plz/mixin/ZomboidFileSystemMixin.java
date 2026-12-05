@@ -8,12 +8,18 @@ import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalLongRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.xml.bind.JAXBContext;
+import javax.xml.bind.JAXBException;
+import javax.xml.bind.Unmarshaller;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -23,11 +29,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import zombie.DebugFileWatcher;
+import zombie.FileGuidTable;
 import zombie.GameWindow;
 import zombie.PredicatedFileWatcher;
 import zombie.ZomboidFileSystem;
+import zombie.core.logger.ExceptionLogger;
 import zombie.core.textures.Texture;
 import zombie.debug.DebugType;
+import zombie.gameStates.ChooseGameInfo;
 import zombie.network.GameServer;
 import zombie.plz.PLZAssetRefusals;
 import zombie.plz.PLZBodyOverride;
@@ -73,6 +82,19 @@ abstract class ZomboidFileSystemMixin {
     @Unique
     private Object plz$modFoldersLock;
 
+    // XML pool threads lazy-load the GUID table at once after ResetLua; concurrent TreeMap.put leaves a cycle that spins forever.
+    @Unique
+    private Object plz$guidTableLock;
+
+    @Shadow
+    private FileGuidTable fileGuidTable;
+
+    @Shadow
+    private boolean fileGuidTableWatcherActive;
+
+    @Shadow
+    public abstract List<String> getModIDs();
+
     @Shadow
     public abstract void setModFoldersOrder(String s);
 
@@ -97,6 +119,97 @@ abstract class ZomboidFileSystemMixin {
     private void plz$init(CallbackInfo ci) {
         this.plz$trackedFiles = new LinkedHashMap<>();
         this.plz$modFoldersLock = new Object();
+        this.plz$guidTableLock = new Object();
+    }
+
+    @WrapOperation(method = "Reset", at = @At(value = "INVOKE", target = "Lzombie/FileGuidTable;clear()V"))
+    private void plz$lockedGuidClear(FileGuidTable table, Operation<Void> original) {
+        synchronized (this.plz$guidTableLock) {
+            original.call(table);
+        }
+    }
+
+    @WrapOperation(
+        method = "Reset",
+        at = @At(value = "FIELD", target = "Lzombie/ZomboidFileSystem;fileGuidTable:Lzombie/FileGuidTable;", opcode = org.objectweb.asm.Opcodes.PUTFIELD)
+    )
+    private void plz$lockedGuidReset(ZomboidFileSystem fs, FileGuidTable value, Operation<Void> original) {
+        synchronized (this.plz$guidTableLock) {
+            original.call(fs, value);
+        }
+    }
+
+    /**
+     * @author PLZ
+     * @reason Lazy load under a lock, so only one thread ever builds the table.
+     */
+    @Overwrite
+    public FileGuidTable getFileGuidTable() {
+        synchronized (this.plz$guidTableLock) {
+            if (this.fileGuidTable == null) {
+                this.loadFileGuidTable();
+            }
+
+            return this.fileGuidTable;
+        }
+    }
+
+    /**
+     * @author PLZ
+     * @reason Vanilla publishes the field before filling its maps, so readers saw a half-built table and two loaders
+     *     wrote the same TreeMaps; this builds into a local and publishes it whole, under the lock.
+     */
+    @Overwrite
+    public void loadFileGuidTable() {
+        synchronized (this.plz$guidTableLock) {
+            FileGuidTable table;
+            File file = ZomboidFileSystem.instance.getMediaFile("fileGuidTable.xml");
+
+            try (FileInputStream adrFile = new FileInputStream(file)) {
+                JAXBContext ctx = JAXBContext.newInstance(FileGuidTable.class);
+                Unmarshaller um = ctx.createUnmarshaller();
+                table = (FileGuidTable)um.unmarshal(adrFile);
+                table.setModID("game");
+            } catch (JAXBException | IOException e) {
+                System.err.println("Failed to load file Guid table.");
+                ExceptionLogger.logException(e);
+                return;
+            }
+
+            try {
+                JAXBContext ctx = JAXBContext.newInstance(FileGuidTable.class);
+                Unmarshaller um = ctx.createUnmarshaller();
+
+                for (String modID : this.getModIDs()) {
+                    ChooseGameInfo.Mod mod = ChooseGameInfo.getAvailableModDetails(modID);
+                    if (mod != null) {
+                        plz$mergeModGuidTable(um, table, modID, mod.getCommonDir());
+                        plz$mergeModGuidTable(um, table, modID, mod.getVersionDir());
+                    }
+                }
+            } catch (Exception ex) {
+                ExceptionLogger.logException(ex);
+            }
+
+            table.loaded();
+            this.fileGuidTable = table;
+            if (!this.fileGuidTableWatcherActive) {
+                DebugFileWatcher.instance.add(new PredicatedFileWatcher("media/fileGuidTable.xml", entryKey -> this.loadFileGuidTable()));
+                this.fileGuidTableWatcherActive = true;
+            }
+        }
+    }
+
+    @Unique
+    private static void plz$mergeModGuidTable(Unmarshaller um, FileGuidTable into, String modID, String dir) {
+        try (FileInputStream fis = new FileInputStream(dir + "/media/fileGuidTable.xml")) {
+            FileGuidTable table = (FileGuidTable)um.unmarshal(fis);
+            table.setModID(modID);
+            into.mergeFrom(table);
+        } catch (FileNotFoundException ignored) {
+        } catch (Exception ex) {
+            ExceptionLogger.logException(ex);
+        }
     }
 
     @Inject(method = "Reset", at = @At(value = "INVOKE", target = "Lzombie/modding/ActiveMods;Reset()V"))

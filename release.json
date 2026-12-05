@@ -1,6 +1,35 @@
 ﻿{
     "releases":  [
                      {
+                         "date":  "2026-11-25T03:00:36Z",
+                         "workshopVersion":  "1.14.0",
+                         "payloadBuild":  85,
+                         "serverTag":  85,
+                         "workshopItem":  [
+                                              "3817404376"
+                                          ],
+                         "workshopUpdated":  1795574209,
+                         "builtAgainstJar":  "3c4a7c5f149d784758c6fb5f8fa85f3a21d572e38bc081400e89035f8120d287",
+                         "provenance":  {
+                                            "repo":  "alexredchili-bit/project97-launcher",
+                                            "commit":  "f9fe83c48b9e27fc3945896bf41031da2e8c015d",
+                                            "workflow":  ".github/workflows/payload.yml",
+                                            "run":  "https://github.com/alexredchili-bit/project97-launcher/actions/runs/45533864841/attempts/1",
+                                            "release":  "payload-build-85",
+                                            "sums":  "31d1891529bbdc5958f844aa8e8fc4986f5979033d6e86c6ee8edd199366f322"
+                                        },
+                         "clientFiles":  229,
+                         "serverFiles":  152,
+                         "launcher":  {
+                                          "sha":  "084f1ae",
+                                          "dirty":  15
+                                      },
+                         "mods":  {
+                                      "sha":  "eed9cb94",
+                                      "dirty":  5
+                                  }
+                     },
+                     {
                          "date":  "2026-11-20T03:02:46Z",
                          "workshopVersion":  "1.13.1",
                          "payloadBuild":  84,

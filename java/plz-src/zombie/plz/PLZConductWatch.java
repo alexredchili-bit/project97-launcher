@@ -67,6 +67,9 @@ public final class PLZConductWatch {
     /** Fired with (username, objectName, weapon, x, y, z). */
     public static final String EVENT_DESTROY = "PLZOnObjectDestroyed";
 
+    /** Fired with (username, weapon or "" when the client broke it, x, y, z). */
+    public static final String EVENT_WINDOW = "PLZOnWindowBroken";
+
     /**
      * The weapon strings {@code ZombieHitPlayerPacket} and
      * {@code AnimalHitPlayerPacket} pass to {@code logCombat}. Neither is a
@@ -166,6 +169,25 @@ public final class PLZConductWatch {
                 Float.valueOf(object.getX()),
                 Float.valueOf(object.getY()),
                 Float.valueOf(object.getZ())
+            );
+        } catch (Throwable ignored) {
+            // See above.
+        }
+    }
+
+    public static void onWindowBroken(String username, IsoObject window, String weapon) {
+        if (!GameServer.server || username == null || window == null) {
+            return;
+        }
+
+        try {
+            LuaEventManager.triggerEvent(
+                EVENT_WINDOW,
+                username,
+                weapon == null ? "" : weapon,
+                Float.valueOf(window.getX()),
+                Float.valueOf(window.getY()),
+                Float.valueOf(window.getZ())
             );
         } catch (Throwable ignored) {
             // See above.
