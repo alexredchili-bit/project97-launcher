@@ -7,8 +7,12 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import zombie.core.skinnedmodel.model.ItemModelRenderer;
 import zombie.core.skinnedmodel.shader.Shader;
+import zombie.inventory.InventoryItem;
+import zombie.inventory.types.Clothing;
 import zombie.iso.IsoMovingObject;
 import zombie.plz.PLZWorldItemLight;
 
@@ -17,6 +21,13 @@ abstract class ItemModelRendererMixin {
     @Shadow
     @Final
     public Vector3f angle;
+
+    @Inject(method = "itemHasModel", at = @At("HEAD"), cancellable = true)
+    private static void plz$noModelForClothingWithoutVisual(InventoryItem item, CallbackInfoReturnable<Boolean> cir) {
+        if (item != null && (item instanceof Clothing || item.getClothingItem() != null) && item.getVisual() == null) {
+            cir.setReturnValue(false);
+        }
+    }
 
     @WrapOperation(
         method = "renderModel",

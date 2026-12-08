@@ -35,6 +35,8 @@
     "zombie/plz/PLZWeatherFX",
     "zombie/plz/PLZAccounts",
     "zombie/plz/access/PLZServerWorldDatabaseAccess",
+    "zombie/plz/PLZRuntimeRecipes",
+    "zombie/plz/access/PLZScriptManagerAccess",
     "zombie/plz/PLZJavaGate",
     "zombie/plz/PLZLoginQueue",
     "zombie/plz/PLZQueue",
@@ -190,6 +192,8 @@
   "server": [
     "zombie/plz/PLZAccounts",
     "zombie/plz/access/PLZServerWorldDatabaseAccess",
+    "zombie/plz/PLZRuntimeRecipes",
+    "zombie/plz/access/PLZScriptManagerAccess",
     "zombie/plz/PLZJavaGate",
     "zombie/plz/PLZLoginQueue",
     "zombie/plz/PLZQueue",
