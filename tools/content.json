@@ -46,7 +46,7 @@
         {
             "id": "3703948448",
             "name": "'79 Chevrolet Camaro",
-            "timeUpdated": 1795721318
+            "timeUpdated": 1796929569
         },
         {
             "id": "3684254299",
@@ -256,7 +256,7 @@
         {
             "id": "3152529790",
             "name": "'93 Chevrolet Suburban / Silverado",
-            "timeUpdated": 1793126421
+            "timeUpdated": 1796929483
         },
         {
             "id": "3110913021",
@@ -526,7 +526,7 @@
         {
             "id": "3749026793",
             "name": "[B42.20] Carry Visible Items In Hands [WIP]",
-            "timeUpdated": 1786994277
+            "timeUpdated": 1796844080
         },
         {
             "id": "3783094058",
@@ -871,7 +871,22 @@
         {
             "id": "3822813865",
             "name": "Knox Packs: Upgradable Backpacks",
-            "timeUpdated": 1796215015
+            "timeUpdated": 1796803983
+        },
+        {
+            "id": "2896041179",
+            "name": "errorMagnifier",
+            "timeUpdated": 1796085236
+        },
+        {
+            "id": "3077900375",
+            "name": "Mod Update and Alert System",
+            "timeUpdated": 1775660491
+        },
+        {
+            "id": "3058279917",
+            "name": "Game Night",
+            "timeUpdated": 1793737445
         }
     ],
     "newsUrl": "https://files.project97.life/news.json",
