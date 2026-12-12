@@ -881,12 +881,37 @@
         {
             "id": "3077900375",
             "name": "Mod Update and Alert System",
-            "timeUpdated": 1775660491
+            "timeUpdated": 1797059873
         },
         {
             "id": "3058279917",
             "name": "Game Night",
             "timeUpdated": 1793737445
+        },
+        {
+            "id": "3827388446",
+            "name": "Perts Party Tiles B42 Redux Test",
+            "timeUpdated": 1793543949
+        },
+        {
+            "id": "2903870217",
+            "name": "Christmas Time [B41|42]",
+            "timeUpdated": 1785931140
+        },
+        {
+            "id": "3616135268",
+            "name": "[B42/B42.13] Present Wrapping [42.13 Compatibility Update]",
+            "timeUpdated": 1767052777
+        },
+        {
+            "id": "3843962756",
+            "name": "Vintage Christmas Decorations [B42]",
+            "timeUpdated": 1795328388
+        },
+        {
+            "id": "3669451917",
+            "name": "Snowman [42MP]",
+            "timeUpdated": 1773351367
         }
     ],
     "newsUrl": "https://files.project97.life/news.json",
