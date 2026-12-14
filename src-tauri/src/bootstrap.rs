@@ -573,6 +573,9 @@ pub fn write_join_intent(
         }
     }
     let contents = format!("{host}\n{port}\n{username}\n\n{server_name}\n{workshop_note}\n");
+    for legacy in config::legacy_handoff_paths() {
+        let _ = fs::remove_file(legacy);
+    }
     state::write_no_bom(&config::join_intent_path(), &contents)
 }
 

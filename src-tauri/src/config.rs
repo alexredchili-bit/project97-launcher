@@ -144,18 +144,25 @@ pub fn body_override_path() -> PathBuf {
     zomboid_home().join("Lua").join("PLZBodyOverride.ini")
 }
 
-pub fn join_intent_path() -> PathBuf {
+// 42.23 sends the bootstrap's file reads and writes to mod_storage/<lowercase mod id>.
+fn launcher_storage_dir() -> PathBuf {
     zomboid_home()
-        .join("Lua")
+        .join("mod_storage")
+        .join("plzlauncher")
         .join("PLZLauncher")
-        .join("join.txt")
+}
+
+pub fn legacy_handoff_paths() -> [PathBuf; 3] {
+    let dir = zomboid_home().join("Lua").join("PLZLauncher");
+    [dir.join("join.txt"), dir.join("result.txt"), dir.join("role.txt")]
+}
+
+pub fn join_intent_path() -> PathBuf {
+    launcher_storage_dir().join("join.txt")
 }
 
 pub fn join_result_path() -> PathBuf {
-    zomboid_home()
-        .join("Lua")
-        .join("PLZLauncher")
-        .join("result.txt")
+    launcher_storage_dir().join("result.txt")
 }
 
 /// ProjectLifeZoidCore's PLZCinemaClient reads this exact file to grey out the films it skips.
@@ -183,10 +190,7 @@ pub fn live_link_path() -> PathBuf {
 }
 
 pub fn role_path() -> PathBuf {
-    zomboid_home()
-        .join("Lua")
-        .join("PLZLauncher")
-        .join("role.txt")
+    launcher_storage_dir().join("role.txt")
 }
 
 pub fn launcher_mod_dir() -> PathBuf {
