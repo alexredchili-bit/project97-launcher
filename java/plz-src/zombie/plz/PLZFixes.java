@@ -59,7 +59,6 @@ public final class PLZFixes {
     public static final String CHAT_SERVER_DISCONNECT = "chatServerDisconnect";
     public static final String CHAT_SAY_SAME_FLOOR = "chatSaySameFloor";
     public static final String COMPRESS_IDENTICAL_ITEMS = "compressIdenticalItems";
-    public static final String CONNECT_EXTRA_INFO_FANOUT = "connectExtraInfoFanout";
     public static final String CONNECT_VARIABLE_SYNC_ONCE = "connectVariableSyncOnce";
     public static final String CORPSE_ITEM_BYTES = "corpseItemBytes";
     public static final String FITNESS_CURRENT_EXERCISE = "fitnessCurrentExercise";
@@ -86,7 +85,6 @@ public final class PLZFixes {
     public static final String TRANSACTION_STALE_SWEEP = "transactionStaleSweep";
     public static final String TRANSLATOR_ARGS = "translatorArgs";
     public static final String TREE_FELL_GATE = "treeFellGate";
-    public static final String VEHICLE_CHUNK_REHOME = "vehicleChunkRehome";
     public static final String VOICE_ROUTING_SLACK = "voiceRoutingSlack";
     public static final String VOICE_CROWD_SLACK = "voiceCrowdSlack";
     public static final String VOICE_IDLE_CHANNEL = "voiceIdleChannel";

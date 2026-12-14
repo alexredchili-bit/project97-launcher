@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
-import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.ArrayList;
@@ -276,43 +275,15 @@ abstract class GameServerMixin {
         PLZVariableSync.force(c.getConnectedGUID(), p.getOnlineID());
     }
 
-    // PLZ: sendPlayerExtraInfo ignores its connection and broadcasts, so once per connection made a join N*N packets.
-    @WrapOperation(
-        method = "receivePlayerConnect",
-        at = @At(value = "INVOKE", target = "Lzombie/network/GameServer;sendPlayerExtraInfo(Lzombie/characters/IsoPlayer;Lzombie/core/raknet/UdpConnection;Z)V")
-    )
-    private static void plz$oneExtraInfo(
-        IsoPlayer player, UdpConnection c, boolean flag, Operation<Void> original, @Share("plzOneExtraInfo") LocalIntRef oneExtraInfo
-    ) {
-        if (oneExtraInfo.get() == 0) {
-            oneExtraInfo.set(PLZFixes.on(PLZFixes.CONNECT_EXTRA_INFO_FANOUT) ? 1 : 2);
-        }
-
-        if (oneExtraInfo.get() != 1) {
-            original.call(player, c, flag);
-        }
-    }
-
+    // PLZ: sendPlayerConnected already ran setCustomVariables for the same pair, so each variable reached the joiner twice.
     @Inject(method = "receivePlayerConnect", at = @At(value = "INVOKE", target = "Ljava/util/HashMap;values()Ljava/util/Collection;"))
-    private static void plz$afterConnectFanout(
+    private static void plz$armVariableSyncOnce(
         ByteBufferReader bb,
         IConnection connection,
         String username,
-        CallbackInfo ci,
-        @Local(index = 5) IsoPlayer player,
-        @Share("plzOneExtraInfo") LocalIntRef oneExtraInfo,
+        CallbackInfoReturnable<Boolean> cir,
         @Share("plzVariableSyncOnce") LocalBooleanRef variableSyncOnce
     ) {
-        if (oneExtraInfo.get() == 0) {
-            oneExtraInfo.set(PLZFixes.on(PLZFixes.CONNECT_EXTRA_INFO_FANOUT) ? 1 : 2);
-        }
-
-        if (oneExtraInfo.get() == 1) {
-            PLZFixes.hit(PLZFixes.CONNECT_EXTRA_INFO_FANOUT);
-            GameServer.sendPlayerExtraInfo(player, null, true);
-        }
-
-        // PLZ: sendPlayerConnected already ran setCustomVariables for the same pair, so each variable reached the joiner twice.
         boolean once = PLZFixes.on(PLZFixes.CONNECT_VARIABLE_SYNC_ONCE);
         if (once) {
             PLZFixes.hit(PLZFixes.CONNECT_VARIABLE_SYNC_ONCE);
@@ -336,10 +307,10 @@ abstract class GameServerMixin {
     // PLZ: fired last, once the character, the online list and the connection are all true; the server has no join hook.
     @Inject(
         method = "receivePlayerConnect",
-        at = @At(value = "INVOKE", target = "Lzombie/core/logger/ZLogger;write(Ljava/lang/String;)V", ordinal = 1, shift = At.Shift.AFTER)
+        at = @At(value = "INVOKE", target = "Lzombie/core/logger/ZLogger;write(Ljava/lang/String;)V", ordinal = 2, shift = At.Shift.AFTER)
     )
     private static void plz$watchConnect(
-        ByteBufferReader bb, IConnection connection, String username, CallbackInfo ci, @Local(index = 3) int playerIndex, @Local(index = 5) IsoPlayer player
+        ByteBufferReader bb, IConnection connection, String username, CallbackInfoReturnable<Boolean> cir, @Local(index = 3) int playerIndex, @Local(index = 5) IsoPlayer player
     ) {
         PLZConnectWatch.onConnect(playerIndex, player);
     }

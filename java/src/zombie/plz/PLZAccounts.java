@@ -38,7 +38,7 @@ public final class PLZAccounts {
         try (PreparedStatement stat = conn.prepareStatement(
                 "SELECT username FROM whitelist WHERE steamid = ? AND world = ?")) {
             stat.setString(1, steamId);
-            stat.setString(2, Core.gameSaveWorld);
+            stat.setString(2, Core.gameSaveWorld());
             try (ResultSet rs = stat.executeQuery()) {
                 while (rs.next()) {
                     String name = rs.getString("username");
@@ -74,7 +74,7 @@ public final class PLZAccounts {
         try (PreparedStatement stat = conn.prepareStatement(
                 "SELECT steamid FROM whitelist WHERE username = ? AND world = ?")) {
             stat.setString(1, username);
-            stat.setString(2, Core.gameSaveWorld);
+            stat.setString(2, Core.gameSaveWorld());
             try (ResultSet rs = stat.executeQuery()) {
                 if (!rs.next()) {
                     return null;
@@ -98,7 +98,7 @@ public final class PLZAccounts {
                 "UPDATE whitelist SET password = ? WHERE username = ? AND world = ? AND password <> ?")) {
             stat.setString(1, credential);
             stat.setString(2, username);
-            stat.setString(3, Core.gameSaveWorld);
+            stat.setString(3, Core.gameSaveWorld());
             stat.setString(4, credential);
             if (stat.executeUpdate() > 0) {
                 DebugType.General.println(

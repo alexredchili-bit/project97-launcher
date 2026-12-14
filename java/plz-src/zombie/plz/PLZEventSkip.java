@@ -3,6 +3,7 @@ package zombie.plz;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import se.krka.kahlua.vm.ChunkOrigin;
 import se.krka.kahlua.vm.LuaClosure;
 import zombie.debug.DebugLog;
 
@@ -94,7 +95,11 @@ public final class PLZEventSkip {
         if (closure.prototype == null) {
             return null;
         }
-        String file = closure.prototype.filename;
-        return file != null ? file : closure.prototype.file;
+        ChunkOrigin origin = closure.prototype.origin;
+        if (origin == null) {
+            return null;
+        }
+        String file = origin.filename();
+        return file != null ? file : origin.file();
     }
 }

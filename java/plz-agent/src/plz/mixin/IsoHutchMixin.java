@@ -3,6 +3,7 @@ package plz.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import org.objectweb.asm.Opcodes;
@@ -135,6 +136,21 @@ abstract class IsoHutchMixin {
             PLZFixes.hit(PLZFixes.HUTCH_DEATH_LOG);
         } catch (Throwable failure) {
             DebugType.Animal.warn("PLZ hutch death log failed: " + failure);
+        }
+    }
+
+    // The perch loader does both of these for its birds; the nest-box loader did neither.
+    @WrapOperation(
+        method = "load(Ljava/nio/ByteBuffer;IZ)V",
+        at = @At(value = "INVOKE", target = "Lzombie/iso/objects/IsoHutch$NestBox;load(Ljava/nio/ByteBuffer;I)V")
+    )
+    private void plz$seatReloadedBird(IsoHutch.NestBox nestBox, ByteBuffer input, int worldVersion, Operation<Void> original) {
+        IsoAnimal before = nestBox.animal;
+        original.call(nestBox, input, worldVersion);
+        if (nestBox.animal != null && nestBox.animal != before && !GameClient.client && PLZFixes.on(PLZFixes.HUTCH_NEST_RELOAD)) {
+            nestBox.animal.removeFromSquare();
+            nestBox.animal.hutch = (IsoHutch) (Object) this;
+            PLZFixes.hit(PLZFixes.HUTCH_NEST_RELOAD);
         }
     }
 

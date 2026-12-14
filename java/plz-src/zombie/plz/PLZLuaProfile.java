@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import se.krka.kahlua.vm.ChunkOrigin;
 import se.krka.kahlua.vm.LuaClosure;
 import zombie.Lua.Event;
 import zombie.plz.access.PLZEventAccess;
@@ -150,9 +151,13 @@ public final class PLZLuaProfile {
         if (closure == null || closure.prototype == null) {
             return "?";
         }
-        String file = closure.prototype.filename;
+        ChunkOrigin origin = closure.prototype.origin;
+        if (origin == null) {
+            return "?";
+        }
+        String file = origin.filename();
         if (file == null) {
-            file = closure.prototype.file;
+            file = origin.file();
         }
         return file == null ? "?" : file;
     }

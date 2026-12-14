@@ -6,7 +6,6 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import zombie.ZomboidFileSystem;
-import zombie.core.PerformanceSettings;
 import zombie.core.SpriteRenderer;
 import zombie.core.fonts.AngelCodeFont;
 import zombie.core.math.PZMath;
@@ -280,7 +279,7 @@ public final class PLZCinema {
 
     public static int cinemaDrawScreen(VideoTexture tex, float x, float y, int z, int facing, float width, float lift, float offset, float bias, float border, float frame) {
         IsoCell cell = IsoWorld.instance.currentCell;
-        if (cell == null || !PerformanceSettings.fboRenderChunk) {
+        if (cell == null) {
             return -1;
         }
 
@@ -335,7 +334,7 @@ public final class PLZCinema {
 
     public static int cinemaDrawFree(VideoTexture tex, float lx, float ly, float rx, float ry, int z, float lift, float offset, float bias, float border, float frame) {
         IsoCell cell = IsoWorld.instance.currentCell;
-        if (cell == null || !PerformanceSettings.fboRenderChunk) {
+        if (cell == null) {
             return -1;
         }
 

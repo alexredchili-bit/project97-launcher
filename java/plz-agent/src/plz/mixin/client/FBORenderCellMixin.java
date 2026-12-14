@@ -355,7 +355,6 @@ abstract class FBORenderCellMixin {
         boolean flag,
         IsoChunk chunk,
         int chunkLevel,
-        IsoCell.PerPlayerRender perPlayerRender,
         int playerIndex,
         long currentTimeMillis,
         Shader floorRenderShader,
@@ -407,7 +406,6 @@ abstract class FBORenderCellMixin {
         boolean rendered,
         IsoChunk chunk,
         int chunkLevel,
-        IsoCell.PerPlayerRender perPlayerRender,
         int playerIndex,
         long currentTimeMillis,
         Shader floorRenderShader,
@@ -466,18 +464,17 @@ abstract class FBORenderCellMixin {
 
     @Inject(
         method = "renderOneLevel",
-        at = @At(value = "FIELD", target = "Lzombie/iso/IsoCell$PerPlayerRender;flattenGrassEtc:[[Z", opcode = Opcodes.GETFIELD)
+        at = @At(value = "FIELD", target = "Lzombie/iso/IsoCell;ShadowSquares:Ljava/util/ArrayList;", opcode = Opcodes.GETSTATIC, ordinal = 0)
     )
     private void plz$recordBake(
         IsoChunk c,
         int level,
-        IsoCell.PerPlayerRender perPlayerRender,
         int playerIndex,
         long currentTimeMillis,
         Shader floorRenderShader,
         Shader wallRenderShader,
         CallbackInfo ci,
-        @Local(index = 10) FBORenderLevels renderLevels
+        @Local(index = 9) FBORenderLevels renderLevels
     ) {
         if (level == renderLevels.getMinLevel(level)) {
             this.plz$bakes.recordBaked(FBORenderChunkManager.instance.renderChunk, currentTimeMillis);
@@ -491,7 +488,6 @@ abstract class FBORenderCellMixin {
     private void plz$invalidatePuddleCache(
         IsoChunk c,
         int level,
-        IsoCell.PerPlayerRender perPlayerRender,
         int playerIndex,
         long currentTimeMillis,
         Shader floorRenderShader,

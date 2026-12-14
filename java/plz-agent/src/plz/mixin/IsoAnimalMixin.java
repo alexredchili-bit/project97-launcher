@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -137,8 +136,6 @@ abstract class IsoAnimalMixin extends IsoPlayer implements PLZIsoAnimalAccess {
     // World-age hour it came back from disk or an unloaded area, -1 once its catch-up has run.
     @Unique
     private double plz$backHour;
-    @Unique
-    private double plz$catchUpRest;
 
     @Unique
     private boolean plz$leadWelded;
@@ -489,25 +486,6 @@ abstract class IsoAnimalMixin extends IsoPlayer implements PLZIsoAnimalAccess {
         }
 
         return this.plz$awayHours(hours);
-    }
-
-    // Vanilla drops the part-day, so a farm visited more often than every 24 game hours never ages.
-    @ModifyVariable(method = "updateStatsAway", at = @At(value = "STORE", ordinal = 0), name = "deltaAge")
-    private int plz$carryPartDay(int deltaAge, @Local(name = "age") int age, @Local(name = "hours") int hours) {
-        this.plz$catchUpRest = 0.0;
-        if (!PLZFixes.on(PLZFixes.ANIMAL_CATCH_UP)) {
-            return deltaAge;
-        }
-
-        double carried = Math.min(23.0, Math.max(0.0, this.getHoursSurvived() - age * 24.0)) + hours;
-        int carriedDays = (int) (carried / 24.0);
-        this.plz$catchUpRest = carried - carriedDays * 24.0;
-        return carriedDays;
-    }
-
-    @ModifyArg(method = "updateStatsAway", at = @At(value = "INVOKE", target = "Lzombie/characters/animals/IsoAnimal;setHoursSurvived(D)V"))
-    private double plz$keepPartDay(double hoursSurvived) {
-        return hoursSurvived + this.plz$catchUpRest;
     }
 
     // A zone's clock is not this animal's. Connected zones disagree, and one return is simulated more than once.

@@ -71,7 +71,7 @@ public final class PLZVoiceLua {
                 short id = (short)onlineId.intValue();
                 boolean loaded = false;
                 if (GameClient.client && GameClient.instance != null) {
-                    ArrayList<IsoPlayer> players = GameClient.instance.getPlayers();
+                    List<IsoPlayer> players = GameClient.instance.getPlayers();
                     for (int i = 0; i < players.size(); i++) {
                         if (players.get(i).onlineId == id) {
                             loaded = true;

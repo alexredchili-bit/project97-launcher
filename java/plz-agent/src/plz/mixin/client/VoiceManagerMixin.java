@@ -9,6 +9,7 @@ import fmod.FMODSoundData;
 import fmod.javafmod;
 import fmod.javafmodJNI;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Semaphore;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -322,7 +323,7 @@ abstract class VoiceManagerMixin implements PLZVoiceManagerAccess {
                 this.recDevSemaphore.release();
             }
 
-            ArrayList<IsoPlayer> players = GameClient.instance.getPlayers();
+            List<IsoPlayer> players = GameClient.instance.getPlayers();
 
             for (IsoPlayer player : players) {
                 if (player != null && player != IsoPlayer.getInstance() && player.getOnlineID() != -1) {

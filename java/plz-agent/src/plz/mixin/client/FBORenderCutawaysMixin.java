@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import plz.agent.LuaPublic;
 import zombie.characters.IsoPlayer;
-import zombie.core.PerformanceSettings;
 import zombie.iso.BuildingDef;
 import zombie.iso.IsoCamera;
 import zombie.iso.IsoCell;
@@ -207,7 +206,7 @@ abstract class FBORenderCutawaysMixin {
     private void plz$snapshotOldFlags(HashSet<IsoChunk> invalidated, Operation<Void> original) {
         original.call(invalidated);
         int playerIndex = this.plz$visitPlayerIndex;
-        this.plz$changed = PLZPerf.CUTAWAY_INVALIDATE_CHANGED && PerformanceSettings.fboRenderChunk;
+        this.plz$changed = PLZPerf.CUTAWAY_INVALIDATE_CHANGED;
         if (this.plz$changed) {
             this.plz$oldFlags.clear();
             this.plz$touched.clear();

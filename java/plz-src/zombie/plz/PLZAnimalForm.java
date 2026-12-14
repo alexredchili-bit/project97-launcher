@@ -9,13 +9,11 @@ import org.joml.Vector3f;
 import zombie.characters.IsoGameCharacter;
 import zombie.characters.IsoPlayer;
 import zombie.characters.animals.IsoAnimal;
-import zombie.core.PerformanceSettings;
 import zombie.core.textures.ColorInfo;
 import zombie.iso.IsoCamera;
 import zombie.iso.IsoGridSquare;
 import zombie.iso.Vector2;
 import zombie.iso.fboRenderChunk.FBORenderShadows;
-import zombie.iso.objects.IsoDeadBody;
 
 public final class PLZAnimalForm {
     // Copy-on-write: read from animation and render paths, written only when someone changes form.
@@ -143,11 +141,7 @@ public final class PLZAnimalForm {
         float bm = animal.adef.shadowbm * size;
         float alpha = animal.getAlpha(playerIndex);
         ColorInfo lightInfo = square.lighting[playerIndex].lightInfo();
-        if (PerformanceSettings.fboRenderChunk) {
-            FBORenderShadows.getInstance().addShadow(x, y, z, shadowForward, w, fm, bm, lightInfo.r, lightInfo.g, lightInfo.b, alpha, true);
-        } else {
-            IsoDeadBody.renderShadow(x, y, z, shadowForward, w, fm, bm, lightInfo, alpha, true);
-        }
+        FBORenderShadows.getInstance().addShadow(x, y, z, shadowForward, w, fm, bm, lightInfo.r, lightInfo.g, lightInfo.b, alpha, true);
 
         return true;
     }

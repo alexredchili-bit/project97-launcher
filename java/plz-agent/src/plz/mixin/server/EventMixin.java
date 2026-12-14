@@ -111,7 +111,7 @@ abstract class EventMixin implements PLZEventAccess {
                         if (slowChecks) {
                             double delayMS = delta / 1000000.0;
                             if (delayMS > 250.0) {
-                                DebugType.Lua.warn("SLOW Lua event callback %s %s %dms", closure.prototype.file, closure, (int)delayMS);
+                                DebugType.Lua.warn("SLOW Lua event callback %s %s %dms", closure.prototype.origin.file(), closure, (int)delayMS);
                             }
                         }
                     }

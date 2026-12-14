@@ -151,7 +151,8 @@ public final class PLZJoinWatch {
     private static void thread(StringBuilder sb, Thread game, long[] lastCpu, List<String> lastStack) {
         try {
             ThreadMXBean mx = ManagementFactory.getThreadMXBean();
-            ThreadInfo info = mx.getThreadInfo(new long[]{game.threadId()}, true, true)[0];
+            // Locked synchronizers make HotSpot walk the whole heap at a safepoint: seconds of frozen game per report.
+            ThreadInfo info = mx.getThreadInfo(game.threadId(), FRAMES);
             if (info == null) {
                 sb.append("  game thread gone\n");
                 return;

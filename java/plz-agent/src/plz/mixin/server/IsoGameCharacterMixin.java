@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import plz.agent.LuaPublic;
 import zombie.ai.State;
+import zombie.characters.CheatType;
 import zombie.characters.ClothingWetness;
 import zombie.characters.IsoGameCharacter;
 import zombie.characters.IsoPlayer;
@@ -33,9 +34,7 @@ import zombie.debug.DebugLog;
 import zombie.debug.DebugType;
 import zombie.inventory.InventoryItem;
 import zombie.inventory.types.Clothing;
-import zombie.iso.IsoCell;
 import zombie.iso.IsoGridSquare;
-import zombie.iso.IsoWorld;
 import zombie.network.GameClient;
 import zombie.network.GameServer;
 import zombie.plz.PLZAfkKick;
@@ -111,7 +110,6 @@ abstract class IsoGameCharacterMixin {
         IsoGameCharacter self = this.plz$self();
         InventoryItem itemCur = plzLayerToRemove != null ? plzLayerToRemove : this.wornItems.getItem(location);
         if (item != itemCur) {
-            IsoCell cell = IsoWorld.instance.currentCell;
             if (plzLayerToRemove != null) {
                 this.wornItems.remove(plzLayerToRemove);
             } else {
@@ -123,15 +121,11 @@ abstract class IsoGameCharacterMixin {
                 itemCur = null;
             }
 
-            if (itemCur != null && cell != null) {
-                cell.addToProcessItemsRemove(itemCur);
+            if (itemCur != null && !itemCur.isOnGroundOrInAContainer()) {
+                itemCur.removeFromProcessItems();
             }
-            if (item != null && cell != null) {
-                if (item.getContainer() != null) {
-                    item.getContainer().parent = self;
-                }
-
-                cell.addToProcessItems(item);
+            if (item != null) {
+                item.addToProcessItems();
             }
 
             if (forceDropTooHeavy && itemCur != null && self instanceof IsoPlayer && !self.getInventory().hasRoomFor(self, itemCur) && !GameClient.client) {
@@ -381,23 +375,15 @@ abstract class IsoGameCharacterMixin {
     }
 
     // Becoming visible must replay the action state entered while invisible, or a seated player never reaches others.
-    @WrapMethod(method = "setInvisible(Z)V")
-    private void plz$resyncOnVisible(boolean b, Operation<Void> original) {
-        boolean wasInvisible = this.plz$self().isInvisible();
-        original.call(b);
-        PLZVisibilityResync.onVisibilityChanged(this.plz$self(), wasInvisible, this.plz$self().isInvisible());
-    }
-
-    // The forced branch writes the cheat directly, so it needs its own edge check.
-    @WrapMethod(method = "setInvisible(ZZ)V")
-    private void plz$resyncOnForcedVisible(boolean b, boolean isForced, Operation<Void> original) {
-        if (!isForced) {
-            original.call(b, isForced);
+    @WrapMethod(method = "setCheat(Lzombie/characters/CheatType;Z)V")
+    private void plz$resyncOnVisible(CheatType cheatType, boolean value, Operation<Void> original) {
+        if (cheatType != CheatType.INVISIBLE) {
+            original.call(cheatType, value);
             return;
         }
 
         boolean wasInvisible = this.plz$self().isInvisible();
-        original.call(b, isForced);
+        original.call(cheatType, value);
         PLZVisibilityResync.onVisibilityChanged(this.plz$self(), wasInvisible, this.plz$self().isInvisible());
     }
 

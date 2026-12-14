@@ -17,6 +17,7 @@ import zombie.debug.DebugType;
 import zombie.debug.LogSeverity;
 import zombie.inventory.InventoryItem;
 import zombie.iso.IsoObject;
+import zombie.iso.IsoWorld;
 import zombie.plz.PLZFixes;
 import zombie.plz.PLZItemBlob;
 import zombie.plz.PLZItemWeightCache;
@@ -60,7 +61,7 @@ abstract class InventoryItemMixin {
         this.byteData.put((byte)86);
         this.byteData.put((byte)69);
         this.byteData.put((byte)82);
-        this.byteData.putInt(251);
+        this.byteData.putInt(IsoWorld.WorldVersion);
         this.byteData.put(buffer);
         this.byteData.flip();
         ci.cancel();

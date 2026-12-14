@@ -219,7 +219,7 @@ public final class PLZMapScan {
             return "busy";
         }
 
-        File root = new File(ZomboidFileSystem.instance.getGameModeCacheDir() + File.separator + Core.gameSaveWorld + File.separator + "map");
+        File root = new File(ZomboidFileSystem.instance.getGameModeCacheDir() + File.separator + Core.gameSaveWorld() + File.separator + "map");
         if (!root.isDirectory()) {
             return "nomap";
         }

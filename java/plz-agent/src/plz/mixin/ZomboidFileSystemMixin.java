@@ -17,9 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
-import javax.xml.bind.Unmarshaller;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -42,6 +40,7 @@ import zombie.plz.PLZAssetRefusals;
 import zombie.plz.PLZBodyOverride;
 import zombie.plz.PLZModFolderBaseline;
 import zombie.plz.PLZPrefixRetry;
+import zombie.util.PZXmlUtil;
 import zombie.util.ResettableLazyValue;
 
 @Mixin(ZomboidFileSystem.class)
@@ -166,9 +165,7 @@ abstract class ZomboidFileSystemMixin {
             File file = ZomboidFileSystem.instance.getMediaFile("fileGuidTable.xml");
 
             try (FileInputStream adrFile = new FileInputStream(file)) {
-                JAXBContext ctx = JAXBContext.newInstance(FileGuidTable.class);
-                Unmarshaller um = ctx.createUnmarshaller();
-                table = (FileGuidTable)um.unmarshal(adrFile);
+                table = PZXmlUtil.unmarshal(FileGuidTable.class, adrFile);
                 table.setModID("game");
             } catch (JAXBException | IOException e) {
                 System.err.println("Failed to load file Guid table.");
@@ -177,14 +174,11 @@ abstract class ZomboidFileSystemMixin {
             }
 
             try {
-                JAXBContext ctx = JAXBContext.newInstance(FileGuidTable.class);
-                Unmarshaller um = ctx.createUnmarshaller();
-
                 for (String modID : this.getModIDs()) {
                     ChooseGameInfo.Mod mod = ChooseGameInfo.getAvailableModDetails(modID);
                     if (mod != null) {
-                        plz$mergeModGuidTable(um, table, modID, mod.getCommonDir());
-                        plz$mergeModGuidTable(um, table, modID, mod.getVersionDir());
+                        plz$mergeModGuidTable(table, modID, mod.getCommonDir());
+                        plz$mergeModGuidTable(table, modID, mod.getVersionDir());
                     }
                 }
             } catch (Exception ex) {
@@ -201,10 +195,11 @@ abstract class ZomboidFileSystemMixin {
     }
 
     @Unique
-    private static void plz$mergeModGuidTable(Unmarshaller um, FileGuidTable into, String modID, String dir) {
+    private static void plz$mergeModGuidTable(FileGuidTable into, String modID, String dir) {
         try (FileInputStream fis = new FileInputStream(dir + "/media/fileGuidTable.xml")) {
-            FileGuidTable table = (FileGuidTable)um.unmarshal(fis);
+            FileGuidTable table = PZXmlUtil.unmarshal(FileGuidTable.class, fis);
             table.setModID(modID);
+            table.dropEntriesWithUnsafePaths(modID);
             into.mergeFrom(table);
         } catch (FileNotFoundException ignored) {
         } catch (Exception ex) {

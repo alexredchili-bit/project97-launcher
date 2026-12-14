@@ -245,10 +245,10 @@ abstract class WeatherFxMaskMixin {
         float u4,
         float v4,
         Operation<Void> original,
-        @Local(index = 8) int sx,
-        @Local(index = 9) int sy,
-        @Local(index = 10) int sw,
-        @Local(index = 11) int sh
+        @Local(index = 6) int sx,
+        @Local(index = 7) int sy,
+        @Local(index = 8) int sw,
+        @Local(index = 9) int sh
     ) {
         float plzS = plz$fxScale();
         float sx1 = sx * plzS / tex.getWidthHW();

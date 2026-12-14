@@ -19,8 +19,6 @@ import zombie.characters.IsoPlayer;
 import zombie.characters.IsoZombie;
 import zombie.debug.DebugLog;
 import zombie.inventory.types.HandWeapon;
-import zombie.iso.IsoChunk;
-import zombie.iso.IsoGridSquare;
 import zombie.network.GameClient;
 import zombie.plz.PLZFixes;
 import zombie.plz.PLZVehicleAccess;
@@ -238,80 +236,6 @@ abstract class BaseVehicleMixin {
 
             PLZFixes.hit(PLZFixes.VEHICLE_SAVE_ANIMALS);
         }
-    }
-
-    // Runs ahead of update()'s removedFromWorld check; a field-read hook keeps the per-frame path free of a CallbackInfo.
-    @ModifyExpressionValue(
-        method = "update",
-        at = @At(value = "FIELD", target = "Lzombie/vehicles/BaseVehicle;removedFromWorld:Z", opcode = 180, ordinal = 0)
-    )
-    private boolean plz$rehomeBeforeUpdate(boolean removedFromWorld) {
-        if (GameClient.client && PLZFixes.on(PLZFixes.VEHICLE_CHUNK_REHOME)) {
-            this.plz$rehomeIfStranded();
-        }
-
-        return removedFromWorld;
-    }
-
-    // An occupied car's unloaded home chunk freezes it on this client while the server keeps driving it; re-file it under its real chunk.
-    @Unique
-    private void plz$rehomeIfStranded() {
-        BaseVehicle self = (BaseVehicle)(Object)this;
-        try {
-            if (self.isRemovedFromWorld()) {
-                return;
-            }
-
-            IsoChunk home = self.chunk;
-            if (home == null || !home.refs.isEmpty() || !this.plz$hasLocalPlayerAboard()) {
-                return;
-            }
-
-            self.setCurrentSquareFromPosition();
-            IsoGridSquare square = self.getCurrentSquare();
-            if (square == null) {
-                return;
-            }
-
-            IsoChunk fresh = square.getChunk();
-            if (fresh == null || fresh == home || fresh.refs.isEmpty()) {
-                return;
-            }
-
-            home.vehicles.remove(self);
-            if (!fresh.vehicles.contains(self)) {
-                fresh.vehicles.add(self);
-            }
-
-            self.chunk = fresh;
-            IsoChunk.addFromCheckedVehicles(self);
-            PLZFixes.hit(PLZFixes.VEHICLE_CHUNK_REHOME);
-            DebugLog.log("PLZFixes: re-homed vehicle id=" + self.getId()
-                + " with a local player aboard from unloaded chunk " + home.wx + "," + home.wy
-                + " to " + fresh.wx + "," + fresh.wy);
-        } catch (Throwable failure) {
-            DebugLog.log("PLZFixes: vehicle chunk re-home failed: " + failure);
-        }
-    }
-
-    @Unique
-    private boolean plz$hasLocalPlayerAboard() {
-        BaseVehicle self = (BaseVehicle)(Object)this;
-        int seats = self.getMaxPassengers();
-        for (int seat = 0; seat < seats; seat++) {
-            BaseVehicle.Passenger passenger = self.getPassenger(seat);
-            if (passenger == null || passenger.character == null) {
-                continue;
-            }
-
-            for (int i = 0; i < IsoPlayer.players.length; i++) {
-                if (passenger.character == IsoPlayer.players[i]) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     @Inject(
