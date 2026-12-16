@@ -134,7 +134,7 @@ public final class PLZAgent {
                 if (out == bytes) {
                     return null;
                 }
-                return LuaPublicPass.apply(out);
+                return MixinMetaStrip.apply(LuaPublicPass.apply(out));
             } catch (Throwable t) {
                 fail("mixin transform of " + name + " failed", t);
                 return null;
