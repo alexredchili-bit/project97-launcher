@@ -1,6 +1,8 @@
 package plz.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.lwjgl.util.vector.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,11 +10,14 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import zombie.characters.IsoGameCharacter;
 import zombie.characters.IsoPlayer;
 import zombie.core.skinnedmodel.animation.AnimationPlayer;
+import zombie.core.skinnedmodel.animation.AnimationTrack;
 import zombie.core.skinnedmodel.animation.AnimatorsBoneTransform;
+import zombie.core.skinnedmodel.model.SkeletonBone;
 import zombie.core.skinnedmodel.model.SkinningBone;
 import zombie.core.skinnedmodel.model.SkinningData;
 import zombie.iso.Vector2;
@@ -71,6 +76,9 @@ abstract class AnimationPlayerMixin implements PLZAnimationPlayerAccess {
     @Unique
     private PLZGrappleIK.Pose plz$ikPose;
 
+    @Unique
+    private boolean plz$freeArmOnly;
+
     @Shadow
     public abstract Matrix4f getBindPoseBoneModelTransform(int boneIdx, Matrix4f modelTransform);
 
@@ -124,6 +132,35 @@ abstract class AnimationPlayerMixin implements PLZAnimationPlayerAccess {
         if (ik) {
             this.plz$applyGrappleIK();
         }
+    }
+
+    @Inject(method = "updateLayerBlendWeightings", at = @At("HEAD"))
+    private void plz$readFreeArm(CallbackInfo ci) {
+        this.plz$freeArmOnly = PLZGrappleIK.freeArmOnly(this.character);
+    }
+
+    // A redirect, not a wrap: this runs per bone, per track, per character, and a wrap boxes every weight.
+    @Redirect(
+        method = "updateBoneAnimationTransform_Internal",
+        at = @At(value = "INVOKE", target = "Lzombie/core/skinnedmodel/animation/AnimationTrack;getBoneWeight(I)F")
+    )
+    private float plz$freeArmBone(AnimationTrack track, int boneIdx) {
+        float weight = track.getBoneWeight(boneIdx);
+        return this.plz$freeArmOnly ? plz$freeArmWeight(track, boneIdx, weight) : weight;
+    }
+
+    @WrapOperation(
+        method = "calculateDeferredMovementAccumInternal",
+        at = @At(value = "INVOKE", target = "Lzombie/core/skinnedmodel/animation/AnimationTrack;getDeferredBoneWeight()F")
+    )
+    private float plz$freeArmTravel(AnimationTrack track, Operation<Float> original) {
+        float weight = original.call(track);
+        return this.plz$freeArmOnly ? plz$freeArmWeight(track, SkeletonBone.Translation_Data.index(), weight) : weight;
+    }
+
+    @Unique
+    private static float plz$freeArmWeight(AnimationTrack track, int boneIdx, float weight) {
+        return PLZGrappleIK.freeArmWeight(boneIdx, weight, track.getLayerIdx() > 0, track.getBoneWeight(SkeletonBone.Bip01_L_UpperArm.index()));
     }
 
     @ModifyReturnValue(method = "getDeferredMovement(Lzombie/iso/Vector2;Z)Lzombie/iso/Vector2;", at = @At("RETURN"))
@@ -264,11 +301,15 @@ abstract class AnimationPlayerMixin implements PLZAnimationPlayerAccess {
 
         boolean holder = chr.isGrappling();
         float[] cfg = PLZGrappleIK.nodeConfig(holder ? chr.getSharedGrappleAnimNode() : partner.getSharedGrappleAnimNode());
+        float spacing = PLZGrappleEdit.pairSpacing(holder ? chr : partner);
+        if (cfg[PLZGrappleIK.CFG_FACES] > 0.0F) {
+            float fraction = (holder ? chr : partner).getSharedGrappleAnimFraction();
+            PLZGrappleIK.meetFaces(this.plz$ikPose, otherPose, spacing, fraction, this.modelTransforms);
+        }
         if (cfg[holder ? PLZGrappleIK.CFG_HOLDER : PLZGrappleIK.CFG_HELD] <= 0.0F) {
             return;
         }
 
-        float spacing = PLZGrappleEdit.pairSpacing(holder ? chr : partner);
         boolean posed = cfg[PLZGrappleIK.CFG_POSED_HELD] > 0.0F;
         PLZGrappleIK.apply(this.plz$ikPose, otherPose, cfg[PLZGrappleIK.CFG_NEAR], cfg[PLZGrappleIK.CFG_FAR], holder,
             cfg[PLZGrappleIK.CFG_GRIPS] > 0.0F, spacing, posed, posed || cfg[PLZGrappleIK.CFG_LIFT] > 0.0F, this.modelTransforms, now);

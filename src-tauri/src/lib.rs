@@ -8,6 +8,7 @@ pub mod jvmpath;
 pub mod launch;
 pub mod linuxfix;
 pub mod live;
+pub mod lowmem;
 pub mod macplist;
 pub mod news;
 pub mod patch;
@@ -66,6 +67,7 @@ pub struct Status {
     pub memory_mb: Option<u32>,
     pub memory_is_default: bool,
     pub memory_supported: bool,
+    pub low_memory: bool,
 }
 
 pub fn effective_server(m: &payload::Manifest, st: &State) -> payload::ServerInfo {
@@ -186,7 +188,7 @@ pub async fn status() -> Result<Status> {
     }
 
     let memory_mb = install_dir.as_ref().and_then(|p| patch::read_heap_mb(p));
-    let memory_is_default = memory_mb.is_some_and(|mb| mb <= patch::DEFAULT_HEAP_MB);
+    let memory_is_default = !st.low_memory && memory_mb.is_some_and(|mb| mb <= patch::DEFAULT_HEAP_MB);
     let memory_supported = install_dir
         .as_ref()
         .is_some_and(|p| install::json_path_opt(p).is_some());
@@ -295,6 +297,7 @@ pub async fn status() -> Result<Status> {
         memory_mb,
         memory_is_default,
         memory_supported,
+        low_memory: st.low_memory,
     })
 }
 
@@ -1017,6 +1020,14 @@ async fn set_launch_debug(enabled: bool) -> Result<bool> {
     Ok(enabled)
 }
 
+#[tauri::command]
+async fn set_low_memory(enabled: bool) -> Result<bool> {
+    let mut st = State::load();
+    st.low_memory = enabled;
+    st.save()?;
+    Ok(enabled)
+}
+
 /// Whether the player wants the Tomb body overhaul.
 ///
 /// Deliberately NOT kept in the launcher State: the file IS the setting. The java patch re-reads
@@ -1376,6 +1387,7 @@ pub fn run() {
             rename_account_username,
             set_allow_debug,
             set_launch_debug,
+            set_low_memory,
             restore_now,
             set_memory_mb,
             set_install_dir,

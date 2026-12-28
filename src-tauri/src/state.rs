@@ -49,6 +49,7 @@ pub struct State {
     pub role_name: Option<String>,
     pub allow_debug: bool,
     pub launch_debug: bool,
+    pub low_memory: bool,
     pub server_override: Option<ServerOverride>,
     /// What Performance mode wrote into options.ini, kept so the toggle can undo itself.
     ///

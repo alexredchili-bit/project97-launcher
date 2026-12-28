@@ -33,6 +33,9 @@ public final class PLZPerf {
     private static final Properties FILE = load();
     private static final boolean MASTER = !"false".equalsIgnoreCase(raw("all"));
 
+    /** Everything from TEXTURE_PAGING down, off unless asked for; off, its mixins are left out altogether. */
+    public static final boolean LOW_MEMORY = MASTER && "true".equalsIgnoreCase(raw("lowMemory"));
+
     // --- sprite and particle buffers ------------------------------------------------------
 
     /** Sprite ring buffers use persistently mapped storage instead of orphan-and-remap per batch. */
@@ -192,6 +195,78 @@ public final class PLZPerf {
     /** Decode the depth-map tilesets concurrently instead of one at a time under one lock. */
     public static final boolean PARALLEL_DEPTH_MAPS = bool("parallelDepthMaps", true);
 
+    /** Texture pack pages load on first use instead of all at world load. */
+    public static final boolean TEXTURE_PAGING = low("texturePaging");
+
+    /** Lua tables in compact arrays instead of a LinkedHashMap each. */
+    public static final boolean COMPACT_LUA = low("compactLua");
+
+    /** Loot table entries with the same item and chance share one object. */
+    public static final boolean SHARED_LOOT_ENTRIES = low("sharedLootEntries");
+
+    /** Recipe inputs that accept the same items or fluids share one list. */
+    public static final boolean SHARED_RECIPE_LISTS = low("sharedRecipeLists");
+
+    /** Player-built objects without a light skip their per-frame update, which would do nothing. */
+    public static final boolean IDLE_OBJECT_SKIP = low("idleObjectSkip");
+
+    /** Drop script text, spare room and empty lists that loading leaves behind. */
+    public static final boolean COMPACT_DATA = low("compactData");
+
+    /** Items lying next to each other are sent to the graphics card in one go. */
+    public static final boolean ITEM_BATCHES = low("itemBatches");
+
+    /** Heap the collector aims to stay under. -1 = three eighths of the RAM, at least 3 GB. 0 = vanilla, no target. */
+    public static final int HEAP_TARGET_MB = lowInteger("heapTargetMb", -1, 0);
+
+    /** Water and puddles take the next free buffer instead of waiting for last frame's. */
+    public static final boolean WATER_RING = low("waterRing");
+
+    /** The lighting thread drops to 3 updates a second once nothing has changed for a moment. */
+    public static final boolean LIGHT_REST = low("lightRest");
+
+    /** Look for removed lamps through one lookup set instead of searching the whole list for each lamp. */
+    public static final boolean LAMP_LOOKUP = low("lampLookup");
+
+    /** The game thread sleeps between frames instead of spinning on a whole core. */
+    public static final boolean FRAME_SLEEP = low("frameSleep");
+
+    /** Doors, windows and wheels of a parked car that nothing moves are posed every 16th frame. */
+    public static final boolean SETTLED_CAR_PARTS = low("settledCarParts");
+
+    /** Skip load work whose result nobody reads: repeated item lookups, zombie density noise on clients. */
+    public static final boolean LEAN_LOADING = low("leanLoading");
+
+    /** Per-tile depth textures stay deflated in memory until a tile that needs one is drawn. */
+    public static final boolean DEPTH_PAGING = low("depthPaging");
+
+    /** Compress map tiles and model textures on the video card even when the player left the option off. */
+    public static final boolean COMPRESS_TEXTURES = low("compressTextures");
+
+    /** Same smaller copies of each image as the game makes, computed several times faster. */
+    public static final boolean FAST_MIPMAPS = low("fastMipmaps");
+
+    /** Loose image files (clothes, vehicles, item icons) obey the same budget. */
+    public static final boolean LOOSE_PAGING = low("loosePaging");
+
+    /** Keep the driver's compressed copy of each used page on disk, so loading it again is one read. */
+    public static final boolean TEXTURE_CACHE = low("textureCache");
+
+    /** Video memory pack pages may hold before the least recently used ones are dropped. */
+    public static final int TEXTURE_BUDGET_MB = Math.max(64, lowInteger("textureBudgetMb", 512, 2047));
+
+    /** Threads that read texture pages ahead of the map. */
+    public static final int TEXTURE_THREADS = Math.max(1, lowInteger("textureThreads", Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2 - 1)), 1));
+
+    /** Free pooled map chunk textures that went unused for ten seconds. Vanilla keeps the most it ever needed. */
+    public static final boolean CHUNK_TEXTURE_TRIM = low("chunkTextureTrim");
+
+    /** Keep animations as plain numbers and build keyframe objects only for what is playing. */
+    public static final boolean PACKED_ANIMATIONS = low("packedAnimations");
+
+    /** Log frame times, heap and texture use every ten seconds. */
+    public static final boolean STATS = "true".equalsIgnoreCase(raw("stats"));
+
     private PLZPerf() {
     }
 
@@ -295,6 +370,14 @@ public final class PLZPerf {
         }
     }
 
+    private static boolean low(String key) {
+        return LOW_MEMORY && bool(key, true);
+    }
+
+    private static int lowInteger(String key, int fallback, int vanilla) {
+        return LOW_MEMORY ? integer(key, fallback, vanilla) : vanilla;
+    }
+
     public static String describe() {
         return "PLZ perf: persistentVbo=" + PERSISTENT_VBO
             + " vboBatchKb=" + VBO_BATCH_KB
@@ -323,6 +406,29 @@ public final class PLZPerf {
             + " scriptParserFast=" + SCRIPT_PARSER_FAST
             + " fileThreads=" + FILE_THREADS
             + " fileInFlight=" + FILE_IN_FLIGHT
-            + " parallelDepthMaps=" + PARALLEL_DEPTH_MAPS;
+            + " parallelDepthMaps=" + PARALLEL_DEPTH_MAPS
+            + " lowMemory=" + LOW_MEMORY
+            + " texturePaging=" + TEXTURE_PAGING
+            + " textureCache=" + TEXTURE_CACHE
+            + " textureBudgetMb=" + TEXTURE_BUDGET_MB
+            + " depthPaging=" + DEPTH_PAGING
+            + " compressTextures=" + COMPRESS_TEXTURES
+            + " fastMipmaps=" + FAST_MIPMAPS
+            + " loosePaging=" + LOOSE_PAGING
+            + " chunkTextureTrim=" + CHUNK_TEXTURE_TRIM
+            + " packedAnimations=" + PACKED_ANIMATIONS
+            + " sharedLootEntries=" + SHARED_LOOT_ENTRIES
+            + " sharedRecipeLists=" + SHARED_RECIPE_LISTS
+            + " idleObjectSkip=" + IDLE_OBJECT_SKIP
+            + " compactData=" + COMPACT_DATA
+            + " leanLoading=" + LEAN_LOADING
+            + " itemBatches=" + ITEM_BATCHES
+            + " settledCarParts=" + SETTLED_CAR_PARTS
+            + " frameSleep=" + FRAME_SLEEP
+            + " heapTargetMb=" + HEAP_TARGET_MB
+            + " waterRing=" + WATER_RING
+            + " lightRest=" + LIGHT_REST
+            + " lampLookup=" + LAMP_LOOKUP
+            + " compactLua=" + COMPACT_LUA;
     }
 }

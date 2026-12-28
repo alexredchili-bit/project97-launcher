@@ -17,6 +17,7 @@ import zombie.core.skinnedmodel.advancedanimation.GrappleOffsetBehaviour;
 import zombie.core.skinnedmodel.IGrappleable;
 import zombie.core.skinnedmodel.IGrappleableWrapper;
 import zombie.plz.PLZGrappleEdit;
+import zombie.plz.PLZGrappleIK;
 import zombie.plz.access.PLZBaseGrappleableAccess;
 
 @Mixin(BaseGrappleable.class)
@@ -166,10 +167,10 @@ abstract class BaseGrappleableMixin implements PLZBaseGrappleableAccess {
         return this.isGrappling() ? PLZGrappleEdit.behaviour(this.sharedGrappleAnimNode, current) : current;
     }
 
-    // An escort is only ever ended by PLZ; writing the current value back makes the vanilla body a no-op.
+    // Only PLZ ends these; the interact key would otherwise leave the holder stuck putting down a body.
     @ModifyVariable(method = "setDoContinueGrapple", at = @At("HEAD"), argsOnly = true)
-    private boolean plz$holdEscort(boolean doContinueGrapple) {
-        if (!doContinueGrapple && this.isGrappling && "PLZEscort".equals(this.sharedGrappleType)) {
+    private boolean plz$holdPlayer(boolean doContinueGrapple) {
+        if (!doContinueGrapple && this.isGrappling && PLZGrappleIK.isKeptHold(this.sharedGrappleType)) {
             return this.doContinueGrapple;
         }
 

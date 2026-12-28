@@ -6,10 +6,14 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.function.Consumer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import zombie.buildingRooms.BuildingRoomsEditor;
+import zombie.iso.IsoGridSquare;
+import zombie.plz.PLZFixes;
 import zombie.plz.PLZPerf;
+import zombie.plz.PLZRoomLists;
 
 @Mixin(BuildingRoomsEditor.class)
 abstract class BuildingRoomsEditorMixin {
@@ -36,5 +40,37 @@ abstract class BuildingRoomsEditorMixin {
         }
 
         return map.getOrDefault(roomDef, -1);
+    }
+
+    // Vanilla rebuilds every loaded square after each edit, about 0.4 s a time on a player's PC.
+    @WrapOperation(
+        method = "updateSquares",
+        at = @At(value = "INVOKE", target = "Lzombie/buildingRooms/BuildingRoomsEditor;forEachSquare(Ljava/util/function/Consumer;)V", ordinal = 0)
+    )
+    private void plz$noteChangedSquares(
+        BuildingRoomsEditor self, Consumer<IsoGridSquare> refresh, Operation<Void> original, @Share("plzChanged") LocalRef<ArrayList<IsoGridSquare>> changed
+    ) {
+        if (!PLZFixes.on(PLZFixes.ROOM_EDIT_SQUARES)) {
+            original.call(self, refresh);
+            return;
+        }
+
+        changed.set(new ArrayList<>());
+        original.call(self, PLZRoomLists.noting(refresh, changed.get()));
+    }
+
+    @WrapOperation(
+        method = "updateSquares",
+        at = @At(value = "INVOKE", target = "Lzombie/buildingRooms/BuildingRoomsEditor;forEachSquare(Ljava/util/function/Consumer;)V", ordinal = 1)
+    )
+    private void plz$refreshChangedSquares(
+        BuildingRoomsEditor self, Consumer<IsoGridSquare> refresh, Operation<Void> original, @Share("plzChanged") LocalRef<ArrayList<IsoGridSquare>> changed
+    ) {
+        if (changed.get() == null) {
+            original.call(self, refresh);
+            return;
+        }
+
+        PLZRoomLists.refreshChanged(changed.get(), refresh);
     }
 }

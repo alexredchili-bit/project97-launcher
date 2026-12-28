@@ -15,6 +15,16 @@ pub enum Error {
     )]
     NotAnInstall { path: String },
 
+    #[error(
+        "{path}\n\
+         holds the Windows version of Project Zomboid, which Steam installs on Linux when Proton \
+         is forced. The launcher needs the Linux version.\n\
+         In Steam, right-click Project Zomboid, choose Properties > Compatibility, and untick \
+         \"Force the use of a specific Steam Play compatibility tool\". Let Steam finish the \
+         download, then open the launcher again."
+    )]
+    ProtonInstall { path: String },
+
     #[error("Project Zomboid is already running. Quit it fully, then try again.")]
     GameAlreadyRunning,
 

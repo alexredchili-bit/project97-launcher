@@ -10,6 +10,8 @@ import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import zombie.GameWindow;
 import zombie.characters.IsoGameCharacter;
 import zombie.debug.DebugLog;
@@ -18,6 +20,8 @@ import zombie.inventory.CompressIdenticalItems;
 import zombie.inventory.InventoryItem;
 import zombie.inventory.ItemContainer;
 import zombie.inventory.types.InventoryContainer;
+import zombie.iso.IsoGridSquare;
+import zombie.plz.PLZFixes;
 import zombie.plz.PLZItemBlob;
 import zombie.plz.access.PLZItemContainerAccess;
 
@@ -63,6 +67,23 @@ abstract class ItemContainerMixin implements PLZItemContainerAccess {
         }
 
         original.call(item, container);
+    }
+
+    // Vanilla removes from the list it is indexing, so one pass dropped only every second item.
+    @Inject(method = "dumpContentsInSquare", at = @At("HEAD"), cancellable = true)
+    private void plz$dropEveryItem(IsoGridSquare sq, CallbackInfo ci) {
+        if (!PLZFixes.on(PLZFixes.CONTAINER_DUMP_ALL)) {
+            return;
+        }
+
+        ci.cancel();
+        if (!this.items.isEmpty()) {
+            PLZFixes.hit(PLZFixes.CONTAINER_DUMP_ALL);
+        }
+
+        while (!this.items.isEmpty()) {
+            sq.AddWorldInventoryItem(this.items.remove(0), 0.0F, 0.0F, 0.0F);
+        }
     }
 
     // Same layout as save, minus the items; unexplored so opening it asks the server for them.

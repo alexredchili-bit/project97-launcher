@@ -1,10 +1,17 @@
 package plz.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -13,8 +20,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import zombie.core.logger.ExceptionLogger;
 import zombie.iso.IsoChunk;
 import zombie.iso.WorldStreamer;
+import zombie.plz.PLZFixes;
+import zombie.plz.PLZPerf;
 import zombie.plz.PLZRecalcPool;
 import zombie.plz.PLZStreamerWake;
+import zombie.plz.PLZTexturePager;
 import zombie.plz.access.PLZIsoChunkAccess;
 
 @Mixin(WorldStreamer.class)
@@ -22,12 +32,48 @@ abstract class WorldStreamerMixin {
     @Shadow
     public Thread worldStreamer;
 
+    @Shadow
+    @Final
+    private ArrayList tempRequests;
+
+    @Shadow
+    @Final
+    private ConcurrentLinkedQueue sentRequests;
+
+    @Unique
+    private boolean plz$notedBeforeSend;
+
     @Inject(
         method = "updateMain",
         at = @At(value = "FIELD", target = "Lzombie/iso/WorldStreamer;chunkHeadMain:Lzombie/iso/IsoChunk;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER)
     )
     private void plz$wakeOnHeadMain(CallbackInfo ci) {
         PLZStreamerWake.signal();
+    }
+
+    // An answer that arrives before its request is listed is dropped, and loading then waits for it forever.
+    @Inject(
+        method = "updateMain",
+        at = @At(
+            value = "INVOKE",
+            target = "Lzombie/network/packets/RequestZipListPacket;set(Ljava/util/ArrayList;)V",
+            shift = At.Shift.AFTER
+        )
+    )
+    private void plz$noteBeforeSend(CallbackInfo ci) {
+        this.plz$notedBeforeSend = PLZFixes.on(PLZFixes.CHUNK_REQUEST_ORDER);
+        if (this.plz$notedBeforeSend) {
+            PLZFixes.hit(PLZFixes.CHUNK_REQUEST_ORDER);
+            this.sentRequests.addAll(this.tempRequests);
+        }
+    }
+
+    @WrapOperation(
+        method = "updateMain",
+        at = @At(value = "INVOKE", target = "Ljava/util/concurrent/ConcurrentLinkedQueue;addAll(Ljava/util/Collection;)Z")
+    )
+    private boolean plz$skipLateNote(ConcurrentLinkedQueue queue, Collection requests, Operation<Boolean> original) {
+        return this.plz$notedBeforeSend || original.call(queue, requests);
     }
 
     @Inject(
@@ -90,6 +136,9 @@ abstract class WorldStreamerMixin {
         try {
             ((PLZIsoChunkAccess) (Object) chunk).recalcLoop1();
             firstPassDone = true;
+            if (PLZPerf.TEXTURE_PAGING) {
+                PLZTexturePager.prefetch(chunk);
+            }
             submitted = PLZRecalcPool.submit(chunk);
         } catch (Exception ex) {
             ExceptionLogger.logException(ex);

@@ -291,25 +291,32 @@ abstract class IsoAnimalMixin extends IsoPlayer implements PLZIsoAnimalAccess {
             return true;
         }
 
-        IsoCell cell = this.getCell();
-        if (cell != null) {
-            cell.getObjectList().remove(this);
-            cell.getAddList().remove(this);
-            cell.getRemoveList().remove(this);
-            MovingObjectUpdateScheduler.instance.removeObject(this.plz$self());
-            if (this.getCurrentSquare() != null) {
-                this.getCurrentSquare().getMovingObjects().remove(this);
-            }
-
-            if (this.getLastSquare() != null) {
-                this.getLastSquare().getMovingObjects().remove(this);
-            }
-        }
-
+        this.plzDetachFromWorld();
         DebugLog.log("PLZFixes: removed animal with unrecognised type=" + this.getAnimalType()
-            + " id=" + this.getAnimalID() + " cellPresent=" + (cell != null));
+            + " id=" + this.getAnimalID() + " cellPresent=" + (this.getCell() != null));
         PLZFixes.hit(PLZFixes.ANIMAL_UPDATE_GUARD);
         return false;
+    }
+
+    // delete() needs a definition, so an animal the engine never finished building has to be unhooked by hand.
+    @Override
+    public void plzDetachFromWorld() {
+        IsoCell cell = this.getCell();
+        if (cell == null) {
+            return;
+        }
+
+        cell.getObjectList().remove(this);
+        cell.getAddList().remove(this);
+        cell.getRemoveList().remove(this);
+        MovingObjectUpdateScheduler.instance.removeObject(this.plz$self());
+        if (this.getCurrentSquare() != null) {
+            this.getCurrentSquare().getMovingObjects().remove(this);
+        }
+
+        if (this.getLastSquare() != null) {
+            this.getLastSquare().getMovingObjects().remove(this);
+        }
     }
 
     // virtualizeAnimal deletes the id but the return trip never re-adds it, leaving a live animal unreachable by id.

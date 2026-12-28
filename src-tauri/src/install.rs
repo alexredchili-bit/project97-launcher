@@ -90,6 +90,24 @@ fn is_valid_install(dir: &Path) -> bool {
     jar_path(dir).is_file() && json_path_opt(dir).map_or(true, |p| p.is_file())
 }
 
+fn is_windows_copy(dir: &Path) -> bool {
+    ["ProjectZomboid64.exe", "projectzomboid.jar"]
+        .iter()
+        .all(|name| dir.join(name).is_file())
+}
+
+fn proton_install(tries: &[PathBuf]) -> Option<Error> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    tries
+        .iter()
+        .find(|c| is_windows_copy(c))
+        .map(|c| Error::ProtonInstall {
+            path: c.display().to_string(),
+        })
+}
+
 pub fn resolve_chosen(chosen: &Path) -> Result<PathBuf> {
     let mut tries = vec![chosen.to_path_buf(), chosen.join("ProjectZomboid")];
     let mut walk = chosen;
@@ -98,12 +116,12 @@ pub fn resolve_chosen(chosen: &Path) -> Result<PathBuf> {
         tries.push(parent.to_path_buf());
         walk = parent;
     }
-    tries
-        .into_iter()
-        .find(|c| is_valid_install(c))
-        .ok_or_else(|| Error::NotAnInstall {
-            path: chosen.display().to_string(),
-        })
+    if let Some(found) = tries.iter().find(|c| is_valid_install(c)) {
+        return Ok(found.clone());
+    }
+    Err(proton_install(&tries).unwrap_or_else(|| Error::NotAnInstall {
+        path: chosen.display().to_string(),
+    }))
 }
 
 fn candidates(explicit: Option<&Path>) -> Vec<PathBuf> {
@@ -150,10 +168,11 @@ pub fn steam_library_dirs() -> Vec<PathBuf> {
 }
 
 pub fn find_install(explicit: Option<&Path>) -> Result<PathBuf> {
-    candidates(explicit)
-        .into_iter()
-        .find(|c| is_valid_install(c))
-        .ok_or(Error::InstallNotFound)
+    let tries = candidates(explicit);
+    if let Some(found) = tries.iter().find(|c| is_valid_install(c)) {
+        return Ok(found.clone());
+    }
+    Err(proton_install(&tries).unwrap_or(Error::InstallNotFound))
 }
 
 pub fn steam_launch_options() -> Option<String> {
@@ -296,6 +315,51 @@ mod layout_tests {
         }
 
         let _ = fs::remove_dir_all(&empty);
+    }
+
+    #[test]
+    fn a_windows_copy_is_only_called_proton_on_linux() {
+        let root = std::env::temp_dir()
+            .join(format!("plz-proton-{}", std::process::id()))
+            .join("common")
+            .join("ProjectZomboid");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("media")).unwrap();
+        for name in ["ProjectZomboid64.exe", "projectzomboid.jar", "ProjectZomboid64.json"] {
+            fs::write(root.join(name), b"{}").unwrap();
+        }
+
+        for pick in [root.clone(), root.join("media"), root.parent().unwrap().to_path_buf()] {
+            let picked = resolve_chosen(&pick);
+            #[cfg(target_os = "linux")]
+            match picked {
+                Err(Error::ProtonInstall { path }) => assert_eq!(Path::new(&path), root),
+                other => panic!("expected the Proton advice for {pick:?}, got {other:?}"),
+            }
+            #[cfg(windows)]
+            assert_eq!(picked.unwrap(), root);
+            #[cfg(target_os = "macos")]
+            assert!(matches!(picked, Err(Error::NotAnInstall { .. })));
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            assert!(matches!(
+                find_install(Some(&root)),
+                Err(Error::ProtonInstall { .. })
+            ));
+
+            fs::create_dir_all(game_dir(&root)).unwrap();
+            fs::write(jar_path(&root), b"jar").unwrap();
+            fs::write(json_path(&root), b"{}").unwrap();
+            assert_eq!(
+                resolve_chosen(&root).unwrap(),
+                root,
+                "Windows files left behind must not hide a native install"
+            );
+        }
+
+        let _ = fs::remove_dir_all(root.parent().unwrap().parent().unwrap());
     }
 
     #[test]

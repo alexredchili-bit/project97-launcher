@@ -20,4 +20,6 @@ public interface PLZIsoAnimalAccess {
     int plzGetNetAsks();
 
     void plzSetNetAsks(int asks);
+
+    void plzDetachFromWorld();
 }

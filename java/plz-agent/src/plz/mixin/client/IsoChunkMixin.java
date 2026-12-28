@@ -14,6 +14,7 @@ import zombie.iso.SpriteDetails.IsoFlagType;
 import zombie.iso.fboRenderChunk.FBORenderLevels;
 import zombie.plz.PLZChunkRate;
 import zombie.plz.PLZChunkSquareGetter;
+import zombie.plz.PLZRoomLists;
 import zombie.plz.access.PLZIsoChunkAccess;
 
 @Mixin(IsoChunk.class)
@@ -173,6 +174,11 @@ abstract class IsoChunkMixin implements PLZIsoChunkAccess {
                 }
             }
         }
+    }
+
+    @Inject(method = "doLoadGridsquare", at = @At("HEAD"))
+    private void plz$refreshRooms(CallbackInfo ci) {
+        PLZRoomLists.refresh((IsoChunk)(Object)this);
     }
 
     @Inject(method = "loadInMainThread", at = @At("HEAD"))

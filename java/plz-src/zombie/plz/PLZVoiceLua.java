@@ -48,6 +48,29 @@ public final class PLZVoiceLua {
                 return 1;
             }
         });
+        table.rawset("setRadioVoiceFilter", new JavaFunction() {
+            @Override
+            public int call(LuaCallFrame callFrame, int nArguments) {
+                PLZRadioVoice.setFilterEnabled(Boolean.TRUE.equals(callFrame.get(0)));
+                return 0;
+            }
+        });
+        table.rawset("getRadioSpeakers", new JavaFunction() {
+            @Override
+            public int call(LuaCallFrame callFrame, int nArguments) {
+                long maxAge = callFrame.get(0) instanceof Double d ? d.longValue() : 500L;
+                KahluaTable out = callFrame.getPlatform().newTable();
+                PLZRadioVoice.forEachSpeaker(System.currentTimeMillis(), maxAge, (onlineId, freq, ageMs) -> {
+                    KahluaTable row = callFrame.getPlatform().newTable();
+                    row.rawset("onlineId", (double)onlineId);
+                    row.rawset("freq", (double)freq);
+                    row.rawset("age", (double)ageMs);
+                    out.rawset(out.len() + 1, row);
+                });
+                callFrame.push(out);
+                return 1;
+            }
+        });
         table.rawset("republishChannels", new JavaFunction() {
             @Override
             public int call(LuaCallFrame callFrame, int nArguments) {

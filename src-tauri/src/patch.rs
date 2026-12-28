@@ -237,6 +237,7 @@ fn remove_installed(_install_dir: &Path, _files: &[String]) -> Result<()> {
 }
 
 fn strip_our_entries(json: &mut Value, patch_marker: &str) {
+    crate::lowmem::disable(json);
     if let Some(cp) = json.get_mut("classpath").and_then(Value::as_array_mut) {
         cp.retain(|v| {
             v.as_str()
@@ -390,6 +391,12 @@ pub fn apply(st: &mut State, install_dir: &Path, build: u64, agent: Option<&Agen
         vm.push(Value::String(format!("{PROP_WORKSHOP_SESSION}{session}")));
     }
 
+    if st.low_memory {
+        crate::lowmem::enable(&mut json);
+        session_log::log("patch", "low memory mode is on");
+    } else {
+        crate::lowmem::drop_texture_cache(&config::zomboid_home());
+    }
     let text = serde_json::to_string_pretty(&json)? + "\n";
     state::write_no_bom(&json_path, &text)?;
 

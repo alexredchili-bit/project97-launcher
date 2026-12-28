@@ -809,6 +809,8 @@ $("settings-memory").innerHTML = $("select-memory").innerHTML;
 function paintMemory(st) {
     $("memory-chip").hidden = !st.memorySupported;
     $("settings-memory-row").hidden = !st.memorySupported;
+    $("low-memory-row").hidden = !st.memorySupported;
+    $("low-memory").checked = !!st.lowMemory;
     if (!st.memorySupported) return;
 
     const mb = st.memoryMb;
@@ -1159,6 +1161,18 @@ $("performance-mode").addEventListener("change", async (e) => {
     } finally {
         e.target.disabled = false;
         loadPerformanceMode();
+    }
+});
+
+$("low-memory").addEventListener("change", async (e) => {
+    const wanted = e.target.checked;
+    try {
+        await invoke("set_low_memory", { enabled: wanted });
+        await refreshStatus();
+        toast(wanted ? "Low memory mode on" : "Low memory mode off", "Applies the next time you press Play.");
+    } catch (err) {
+        e.target.checked = !wanted;
+        toast("Could not change that", String(err), true);
     }
 });
 

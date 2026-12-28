@@ -326,6 +326,17 @@
                             </div>
                             <p class="row-alert warn" id="performance-mode-note" hidden></p>
                         </div>
+                        <div class="row" id="low-memory-row" hidden>
+                            <div class="row-label">
+                                <label for="low-memory">Low memory mode</label>
+                                <button class="info" type="button" aria-label="About low memory mode"
+                                        data-tip="Textures load when you get near them, so the game needs less than half the RAM and video memory. The first start takes a couple of minutes longer, and it keeps up to 4 GB of texture files on your disk. If something looks wrong, turn it off and those files are deleted too. Applies the next time you press Play."></button>
+                                <span class="row-sub">New and still being tested. For PCs with 8 GB of RAM</span>
+                            </div>
+                            <div class="row-control">
+                                <input type="checkbox" class="switch" id="low-memory" />
+                            </div>
+                        </div>
                         <div class="row" id="settings-memory-row" hidden>
                             <div class="row-label">
                                 <label for="settings-memory">Memory</label>

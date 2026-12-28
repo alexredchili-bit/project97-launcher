@@ -36,6 +36,7 @@ import zombie.network.GameClient;
 import zombie.plz.PLZChannelProbe;
 import zombie.plz.PLZFixes;
 import zombie.plz.PLZLiveVideo;
+import zombie.plz.PLZRadioVoice;
 import zombie.plz.PLZStation;
 import zombie.plz.PLZVoice;
 import zombie.plz.PLZVoiceChanger;
@@ -419,6 +420,10 @@ abstract class VoiceManagerMixin implements PLZVoiceManagerAccess {
                                         if (plzReceiver != null) {
                                             plzRadioVolume *= plzReceiver.gain * PLZStation.voiceFalloff(plzReceiver, me.getX(), me.getY());
                                             PLZStation.noteVoice(rdata.freq);
+                                        }
+
+                                        if (!PLZStation.isStation(rdata.freq)) {
+                                            PLZRadioVoice.receive(d.index, rdata.freq, this.buf, sampleRate, System.currentTimeMillis());
                                         }
 
                                         plzVolume = this.plz$setUserPlaySound(d.userplaychannel, plzRadioVolume);

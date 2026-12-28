@@ -16,6 +16,7 @@ import zombie.plz.PLZArmClearance;
 import zombie.plz.PLZBoneScale;
 import zombie.plz.PLZGrappleEdit;
 import zombie.plz.PLZGrappleIK;
+import zombie.plz.PLZHelmetHair;
 import zombie.plz.PLZVoice;
 import zombie.plz.PLZVoiceChannels;
 import zombie.plz.access.PLZAnimationPlayerAccess;
@@ -253,6 +254,22 @@ public interface CharacterInputComponentEntityMixin {
         return PLZBoneScale.getHipSpacing(username);
     }
 
+    default boolean plzHelmetHairApproved() {
+        return this instanceof IsoPlayer player && PLZHelmetHair.isApproved(player.isFemale(), player.getHumanVisual().getHairModel());
+    }
+
+    default boolean plzHelmetHairIsHelmet(String itemType) {
+        return PLZHelmetHair.isHelmet(itemType);
+    }
+
+    default void plzHelmetHairSet(String username, boolean showing) {
+        PLZHelmetHair.setShowing(username, showing);
+    }
+
+    default void plzHelmetHairClearAll() {
+        PLZHelmetHair.clearAll();
+    }
+
     default String plzBoneScalePreviewKey() {
         return PLZBoneScale.PREVIEW_KEY;
     }
@@ -283,6 +300,17 @@ public interface CharacterInputComponentEntityMixin {
 
     default void plzGrappleIkLift(String node, boolean lift) {
         PLZGrappleIK.setLift(node, lift);
+    }
+
+    default void plzGrappleIkFaces(String node, boolean faces) {
+        PLZGrappleIK.setFaces(node, faces);
+    }
+
+    // How far this character's mouth was raised (positive) or lowered on the last pass.
+    default float plzGrappleIkFacesMove() {
+        return this instanceof IsoGameCharacter character && character.getAnimationPlayer() != null
+            ? ((PLZAnimationPlayerAccess) (Object) character.getAnimationPlayer()).plzIkPose().facesMove()
+            : 0.0F;
     }
 
     default void plzGrappleIkClearNodes() {

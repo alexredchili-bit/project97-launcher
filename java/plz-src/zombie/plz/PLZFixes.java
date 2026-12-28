@@ -40,6 +40,7 @@ public final class PLZFixes {
     public static final String ANIMAL_AWAY_CLAMP = "animalAwayClamp";
     public static final String ANIMAL_CATCH_UP = "animalCatchUp";
     public static final String ANIMAL_CLIMB_STAIRS_GUARD = "animalClimbStairsGuard";
+    public static final String ANIMAL_ON_WATER = "animalOnWater";
     public static final String ANIMAL_REATTACH = "animalReattach";
     public static final String ANIMAL_REGISTRY = "animalRegistry";
     public static final String ANIMAL_SYNC_CLIENT = "animalSyncClient";
@@ -58,8 +59,10 @@ public final class PLZFixes {
     public static final String CHAT_JOIN_RECOVERY = "chatJoinRecovery";
     public static final String CHAT_SERVER_DISCONNECT = "chatServerDisconnect";
     public static final String CHAT_SAY_SAME_FLOOR = "chatSaySameFloor";
+    public static final String CHUNK_REQUEST_ORDER = "chunkRequestOrder";
     public static final String COMPRESS_IDENTICAL_ITEMS = "compressIdenticalItems";
     public static final String CONNECT_VARIABLE_SYNC_ONCE = "connectVariableSyncOnce";
+    public static final String CONTAINER_DUMP_ALL = "containerDumpAll";
     public static final String CORPSE_ITEM_BYTES = "corpseItemBytes";
     public static final String FITNESS_CURRENT_EXERCISE = "fitnessCurrentExercise";
     public static final String GENERAL_ACTION_REJECT = "generalActionReject";
@@ -74,6 +77,8 @@ public final class PLZFixes {
     public static final String OBJECT_ID_ALLOCATE = "objectIdAllocate";
     public static final String PM_CHAT_START = "pmChatStart";
     public static final String REQUEST_DATA_MANAGER = "requestDataManager";
+    public static final String ROOM_EDIT_REFRESH = "roomEditRefresh";
+    public static final String ROOM_EDIT_SQUARES = "roomEditSquares";
     public static final String SAVE_CELL_SUPPRESS = "saveCellSuppress";
     public static final String SERVER_MAP_RELEVANCE_STAMP = "serverMapRelevanceStamp";
     public static final String SOUND_LOOP_PRIORITY = "soundLoopPriority";
@@ -85,6 +90,7 @@ public final class PLZFixes {
     public static final String TRANSACTION_STALE_SWEEP = "transactionStaleSweep";
     public static final String TRANSLATOR_ARGS = "translatorArgs";
     public static final String TREE_FELL_GATE = "treeFellGate";
+    public static final String UNKNOWN_SPRITE_SAVE = "unknownSpriteSave";
     public static final String VOICE_ROUTING_SLACK = "voiceRoutingSlack";
     public static final String VOICE_CROWD_SLACK = "voiceCrowdSlack";
     public static final String VOICE_IDLE_CHANNEL = "voiceIdleChannel";

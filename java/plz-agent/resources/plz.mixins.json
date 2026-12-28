@@ -10,7 +10,8 @@
     "mixins": [
         "server.ChatBaseMixin",
         "J2SEPlatformMixin",
-        "server.PlaySoundPacketMixin"
+        "server.PlaySoundPacketMixin",
+        "FluidInstanceMixin"
     ],
     "injectors": {
         "defaultRequire": 1

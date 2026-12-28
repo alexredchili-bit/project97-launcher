@@ -119,21 +119,22 @@ Invoke-Native $javac @("--release", "25", "-nowarn", "-cp", ($libs -join $sep), 
 if ($LASTEXITCODE -ne 0) { throw "gate javac failed ($LASTEXITCODE)" }
 $runCp = @((Resolve-Path $ShadowDist).Path, $PzJar, $gateOut) -join $sep
 $checkCp = (@((Resolve-Path $ShadowDist).Path, $PzJar, $gateOut, $classes) + $libs) -join $sep
-foreach ($side in @("client", "server")) {
-    # Mixin empties .mixin.out under its working directory at startup, so each side exports apart.
-    $sideDir = Join-Path $outDir "gate-$side"
-    New-Item -ItemType Directory -Force $sideDir | Out-Null
-    Push-Location $sideDir
+foreach ($run in @("client", "server", "client-lowmem", "server-lowmem")) {
+    $side = $run -replace "-.*"
+    # Mixin empties .mixin.out under its working directory at startup, so each run exports apart.
+    $runDir = Join-Path $outDir "gate-$run"
+    New-Item -ItemType Directory -Force $runDir | Out-Null
+    Push-Location $runDir
     try {
-        Invoke-Native $java @("-javaagent:$agentJar", "-Dplz.side=$side", "-Dmixin.debug.export=true", "-cp", $runCp, "PLZMixinGate", $agentJar) |
-            ForEach-Object { "[$side] $_" }
+        Invoke-Native $java @("-javaagent:$agentJar", "-Dplz.side=$side", "-Dplz.perf.lowMemory=$($run -like '*-lowmem')", "-Dmixin.debug.export=true", "-cp", $runCp, "PLZMixinGate", $agentJar) |
+            ForEach-Object { "[$run] $_" }
         $gate = $LASTEXITCODE
     } finally {
         Pop-Location
     }
-    if ($gate -ne 0) { throw "MIXIN GATE FAILED on the $side side (exit $gate): a mixin did not apply to $PzJar" }
-    Invoke-Native $java @("-cp", $checkCp, "PLZBytecodeCheck", (Join-Path $sideDir ".mixin.out/class")) | ForEach-Object { "[$side] $_" }
-    if ($LASTEXITCODE -ne 0) { throw "BYTECODE CHECK FAILED on the $side side: a transformed class does not verify" }
+    if ($gate -ne 0) { throw "MIXIN GATE FAILED on $run (exit $gate): a mixin did not apply to $PzJar" }
+    Invoke-Native $java @("-cp", $checkCp, "PLZBytecodeCheck", (Join-Path $runDir ".mixin.out/class")) | ForEach-Object { "[$run] $_" }
+    if ($LASTEXITCODE -ne 0) { throw "BYTECODE CHECK FAILED on ${run}: a transformed class does not verify" }
 }
 
 $probeOut = Invoke-Native $java @("-javaagent:$agentJar", "-Dplz.side=server", "-cp", $runCp, "zombie.network.ServerMap")

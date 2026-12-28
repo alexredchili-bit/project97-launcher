@@ -374,7 +374,7 @@ public final class PLZGrappleEdit {
         }
         float side = side(relativeTo.getSharedGrappleAnimNode(), relativeTo.getSharedGrappleAnimFraction());
         float extra = sideSpacing(relativeTo);
-        return extra == 0.0F ? side : side + Math.copySign(extra, side);
+        return away(side, extra);
     }
 
     // ------------------------------------------------------------------ body spacing
@@ -476,13 +476,21 @@ public final class PLZGrappleEdit {
             : bodyDepthExtra(
                 PLZBoneScale.getOverall(ua), PLZBoneScale.getAxis(ua, "torso", 2), PLZBoneScale.getAxis(ua, "belly", 2), a.isFemale(),
                 PLZBoneScale.getOverall(ub), PLZBoneScale.getAxis(ub, "torso", 2), PLZBoneScale.getAxis(ub, "belly", 2), b.isFemale());
+        // Meeting faces touch as authored; a shallower chest must not push one head into the other.
+        if (extra < 0.0F && PLZGrappleIK.nodeConfig(holder.getSharedGrappleAnimNode())[PLZGrappleIK.CFG_FACES] > 0.0F) {
+            return 0.0F;
+        }
         return extra * MODEL_TO_TILES * e.spacing;
     }
 
     /** {@code forward} pushed further from the holder by the pair's spacing, whichever side the held one stands. */
     public static float spaced(IGrappleable holder, float forward) {
-        float extra = spacing(holder);
-        return extra == 0.0F ? forward : forward + Math.copySign(extra, forward);
+        return away(forward, spacing(holder));
+    }
+
+    /** {@code forward} with {@code extra} more distance from the holder, or less when {@code extra} is negative. */
+    public static float away(float forward, float extra) {
+        return forward < 0.0F ? forward - extra : forward + extra;
     }
 
     private static IsoGameCharacter characterOf(IGrappleable g) {

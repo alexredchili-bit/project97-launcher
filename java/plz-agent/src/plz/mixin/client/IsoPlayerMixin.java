@@ -19,6 +19,7 @@ import zombie.characters.NetworkPlayerAI;
 import zombie.iso.Vector2;
 import zombie.pathfind.PathFindBehavior2;
 import zombie.plz.PLZArenaInterp;
+import zombie.plz.PLZGrappleIK;
 
 @Mixin(IsoPlayer.class)
 abstract class IsoPlayerMixin {
@@ -34,6 +35,22 @@ abstract class IsoPlayerMixin {
 
     @Shadow
     private float deltaY;
+
+    // Every context-key route to throwing a held body runs through these three.
+    @Inject(
+        method = {
+            "doContextThrowGrappledTargetOutWindow(Lzombie/iso/IsoDirections;Lzombie/iso/IsoObject;)Z",
+            "doContextThrowGrappledTargetOverFence(Lzombie/iso/IsoGridSquare;Lzombie/iso/IsoDirections;Lzombie/iso/IsoObject;)Z",
+            "doContextThrowGrappledTargetIntoInventory(Lzombie/inventory/ItemContainer;)Z"
+        },
+        at = @At("HEAD"),
+        cancellable = true
+    )
+    private void plz$neverThrowAPlayer(CallbackInfoReturnable<Boolean> cir) {
+        if (PLZGrappleIK.isPlayerHold((IsoPlayer)(Object)this)) {
+            cir.setReturnValue(false);
+        }
+    }
 
     // Arena remotes are drawn from PLZArenaInterp's snapshot buffer instead of vanilla's chase-the-last-packet movement.
     @Inject(method = "updateRemotePlayer()Z", at = @At(value = "INVOKE", target = "Lzombie/characters/IsoPlayer;isAnimal()Z", ordinal = 1))

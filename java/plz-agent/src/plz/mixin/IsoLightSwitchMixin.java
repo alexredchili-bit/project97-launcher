@@ -1,5 +1,6 @@
 package plz.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -7,6 +8,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import java.util.ArrayList;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,9 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import zombie.core.raknet.UdpConnection;
 import zombie.iso.IsoGridSquare;
 import zombie.iso.IsoWorld;
+import zombie.iso.RoomDef;
+import zombie.iso.areas.IsoRoom;
 import zombie.iso.objects.IsoLightSwitch;
 import zombie.network.GameServer;
 import zombie.plz.PLZPerf;
+import zombie.plz.PLZRoomLists;
 import zombie.plz.PLZSyncWatch;
 
 @Mixin(IsoLightSwitch.class)
@@ -41,6 +48,38 @@ abstract class IsoLightSwitchMixin {
     @Unique
     private IsoGridSquare plz$square() {
         return ((IsoLightSwitch) (Object) this).getSquare();
+    }
+
+    // A room edit can empty the room while a loader thread is in the middle of these methods.
+    @ModifyExpressionValue(
+        method = { "<init>(Lzombie/iso/IsoCell;Lzombie/iso/IsoGridSquare;Lzombie/iso/sprite/IsoSprite;J)V", "load", "switchLight" },
+        at = @At(value = "FIELD", target = "Lzombie/iso/areas/IsoRoom;def:Lzombie/iso/RoomDef;", opcode = Opcodes.GETFIELD)
+    )
+    private RoomDef plz$orEmptied(RoomDef def) {
+        return PLZRoomLists.orEmptied(def);
+    }
+
+    @ModifyExpressionValue(
+        method = "switchLight",
+        at = @At(value = "INVOKE", target = "Lzombie/iso/IsoGridSquare;getRoom()Lzombie/iso/areas/IsoRoom;")
+    )
+    private IsoRoom plz$sameRoomThroughout(IsoRoom room, @Share("plzRoom") LocalRef<IsoRoom> first) {
+        if (room == null) {
+            return first.get();
+        }
+
+        first.set(room);
+        return room;
+    }
+
+    @WrapOperation(
+        method = { "<init>(Lzombie/iso/IsoCell;Lzombie/iso/IsoGridSquare;Lzombie/iso/sprite/IsoSprite;J)V", "load" },
+        at = @At(value = "INVOKE", target = "Ljava/util/ArrayList;add(Ljava/lang/Object;)Z")
+    )
+    private boolean plz$addOneAtATime(ArrayList<?> switches, Object self, Operation<Boolean> original, @Local IsoRoom room) {
+        synchronized (room) {
+            return original.call(switches, self);
+        }
     }
 
     // PLZ: vanilla walks the surrounding squares for every switch every frame; power cannot change faster than the switch reacts.
